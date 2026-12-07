@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoinGecko × AlphaTrace — Grounded Solana Due-Diligence AI Agent</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7l9 5 9-5-9-5z"></path>
+            <path d="M3 17l9 5 9-5"></path>
+            <path d="M3 12l9 5 9-5"></path>
+          </svg>
+        </span>
+        <div>
+          <strong>CoinGecko × AlphaTrace</strong>
+          <small data-i18n="subtitle">Grounded Solana Due-Diligence &amp; Anomaly AI Agent</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a href="https://solana-digital-studio-vn.netlify.app/" class="btn btn-ghost btn-sm" data-i18n="backStudio">← Studio Hub</a>
+        <span id="sourceBadge" class="status-pill">READY</span>
+        <button id="langToggleBtn" class="btn btn-ghost btn-sm" type="button">VI / EN</button>
+        <button id="connectWalletBtn" class="btn btn-outline btn-sm" type="button" data-i18n="connectWallet">Connect Wallet</button>
+        <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="settingsBtn">API &amp; BYOK</button>
+        <button id="payBtn" class="btn btn-primary btn-sm" type="button" data-i18n="payBtn">Support QR</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+    <!-- Mission Prompt Console -->
+    <section class="hero-card">
+      <div class="hero-left">
+        <div class="badge-row">
+          <span class="badge-live" data-i18n="trackBadge">Long Tail Hackathon • Track: AI Agents with CoinGecko Data</span>
+          <span class="badge-zero" data-i18n="zeroHallucination">Zero-Hallucination Citation Grounding</span>
+        </div>
+        <h1 data-i18n="heroTitle">Ask Any Solana Token Question. Inspect Every Live API &amp; RPC Citation.</h1>
+        <p class="hero-desc" data-i18n="heroDesc">
+          AlphaTrace plans your query, queries live CoinGecko API v3 + Solana RPC <code>getAccountInfo</code>, computes Z-score anomalies &amp; risk scores deterministically, and tags every number with its exact source.
+        </p>
+
+        <form id="agentForm" class="prompt-form">
+          <input
+            id="promptInput"
+            type="text"
+            placeholder="Ask e.g. 'Why did SOL move over 30D?' or paste any Solana SPL Mint address..."
+            aria-label="Agent mission prompt or SPL mint"
+          />
+          <select id="timeframeSelect" class="tf-select" aria-label="Timeframe override">
+            <option value="auto" data-i18n="tfAuto">Auto Window</option>
+            <option value="7">7D</option>
+            <option value="30">30D</option>
+            <option value="90">90D</option>
+          </select>
+          <button id="runAgentBtn" type="submit" class="btn btn-primary" data-i18n="runBtn">Run Agent</button>
+        </form>
+
+        <div class="chip-section">
+          <span class="chip-label" data-i18n="quickMissions">Quick Missions:</span>
+          <div class="preset-row">
+            <button type="button" class="chip mission-chip" data-prompt="Why did SOL move over 30D &amp; what are the Z-score anomalies?">
+              Why did SOL move over 30D &amp; what are the Z-score anomalies?
+            </button>
+            <button type="button" class="chip mission-chip" data-prompt="Run full pre-swap &amp; liquidity due diligence on JUP">
+              Run full pre-swap &amp; liquidity due diligence on JUP
+            </button>
+            <button type="button" class="chip mission-chip" data-prompt="Compare SOL vs JUP risk-adjusted momentum &amp; turnover">
+              Compare SOL vs JUP risk-adjusted momentum &amp; turnover
+            </button>
+            <button type="button" class="chip mission-chip" data-prompt="Check USDC live Mint/Freeze authorities &amp; turnover">
+              Check USDC live Mint/Freeze authorities &amp; turnover
+            </button>
+          </div>
+        </div>
+        <p id="statusLine" class="status-line" role="status"></p>
+      </div>
+
+      <!-- 4-Step Agent Execution Trace -->
+      <aside class="trace-panel" aria-label="4-Step Agent Execution Trace">
+        <div class="trace-head">
+          <div>
+            <strong data-i18n="traceTitle">4-Step Agent Execution Trace</strong>
+            <small id="missionTag" class="mission-tag">MISSION: IDLE</small>
+          </div>
+          <span id="walletBadge" class="status-pill">Wallet Optional</span>
+        </div>
+        <div id="traceSteps" class="trace-steps"></div>
+        <div class="trace-foot">
+          <span id="walletInfo" class="wallet-meta">RPC: <code>solana-rpc.publicnode.com</code></span>
+          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" class="cg-link">CoinGecko API v3 ↗</a>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Fallback Disclosure Banner -->
+    <div id="fallbackBanner" class="fallback-banner" hidden>
+      <strong data-i18n="fallbackTitle">Offline / Rate-Limit Snapshot Fallback Active:</strong>
+      <span data-i18n="fallbackDesc">Live CoinGecko or Solana RPC calls hit network/CORS/429 limits; deterministic snapshot telemetry is displayed and labeled clearly.</span>
+    </div>
+
+    <!-- KPI Telemetry Strip -->
+    <section class="kpi-grid" aria-label="Grounded Telemetry KPIs">
+      <article class="kpi-card">
+        <small data-i18n="kpiPrice">Spot Price &amp; 24h</small>
+        <strong id="kpiPriceVal">—</strong>
+        <span id="kpiPriceSub" class="kpi-sub">—</span>
+      </article>
+      <article class="kpi-card">
+        <small data-i18n="kpiReturn">Period Return &amp; SMA-7</small>
+        <strong id="kpiReturnVal">—</strong>
+        <span id="kpiReturnSub" class="kpi-sub">—</span>
+      </article>
+      <article class="kpi-card">
+        <small data-i18n="kpiVol">Max Drawdown &amp; Ann. Vol</small>
+        <strong id="kpiVolVal">—</strong>
+        <span id="kpiVolSub" class="kpi-sub">—</span>
+      </article>
+      <article class="kpi-card">
+        <small data-i18n="kpiTurnover">Liquidity Turnover (Vol/MCap)</small>
+        <strong id="kpiTurnoverVal">—</strong>
+        <span id="kpiTurnoverSub" class="kpi-sub">—</span>
+      </article>
+      <article class="kpi-card">
+        <small data-i18n="kpiRisk">Risk Score &amp; SPL Authority</small>
+        <strong id="kpiRiskVal">—</strong>
+        <span id="kpiRiskSub" class="kpi-sub">—</span>
+      </article>
+    </section>
+
+    <!-- Chart + On-Chain Authority Grid -->
+    <section class="workspace-grid">
+      <article class="panel chart-panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="chartTitle">Price Series, SMA-7 &amp; Z-Score Anomalies</h2>
+            <small id="chartSubtitle" class="panel-sub">Inline SVG telemetry • |z| &gt;= 2.0 markers</small>
+          </div>
+          <div id="assetTabs" class="asset-tabs" role="tablist"></div>
+        </div>
+        <div id="svgChartWrap" class="svg-chart-wrap" aria-label="Price and anomaly sparkline chart"></div>
+        <div class="chart-legend">
+          <span><i class="dot dot-price"></i> Price</span>
+          <span><i class="dot dot-sma"></i> 7-Period SMA</span>
+          <span><i class="dot dot-pos"></i> +Z Anomaly (&ge; +2.0)</span>
+          <span><i class="dot dot-neg"></i> -Z Anomaly (&le; -2.0)</span>
+        </div>
+      </article>
+
+      <article class="panel onchain-panel">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="onchainTitle">SPL On-Chain Authority Audit</h2>
+            <small class="panel-sub">Solana RPC <code>getAccountInfo</code> (jsonParsed)</small>
+          </div>
+          <span id="onchainStatusPill" class="status-pill">—</span>
+        </div>
+        <div id="onchainDetails" class="onchain-details"></div>
+        <div class="anomaly-list-wrap">
+          <h3 data-i18n="anomalyListTitle">Top Statistical Anomalies (|z| &ge; 2.0)</h3>
+          <ul id="anomalyList" class="anomaly-list"></ul>
+        </div>
+      </article>
+    </section>
+
+    <!-- Grounded Intelligence Brief + Exports -->
+    <section class="panel brief-panel">
+      <div class="panel-head brief-head">
+        <div>
+          <h2 id="briefTitle">Grounded Intelligence Brief</h2>
+          <small id="briefSubtitle" class="panel-sub">Every numeric figure carries explicit API/RPC provenance</small>
+        </div>
+        <div class="export-bar">
+          <button id="downloadMdBtn" class="btn btn-outline btn-sm" type="button" data-i18n="exportMd">Download Markdown Memo</button>
+          <button id="downloadJsonBtn" class="btn btn-outline btn-sm" type="button" data-i18n="exportJson">Download JSON Trace</button>
+          <button id="copyXBtn" class="btn btn-primary btn-sm" type="button" data-i18n="copyX">Copy X Brief</button>
+        </div>
+      </div>
+
+      <p id="executiveSummary" class="exec-summary"></p>
+      <ul id="briefBullets" class="brief-bullets"></ul>
+
+      <!-- Comparison Matrix (visible when multi-asset mission) -->
+      <div id="compareWrap" class="compare-wrap" hidden>
+        <h3 data-i18n="matrixTitle">Multi-Asset Comparison Matrix</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Sector</th>
+                <th>Price</th>
+                <th>24h</th>
+                <th>Period Return</th>
+                <th>Ann. Vol</th>
+                <th>Max DD</th>
+                <th>Turnover</th>
+                <th>Mint / Freeze</th>
+                <th>Risk Score</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>
+      CoinGecko × AlphaTrace • Zero-CDN Grounded Solana AI Agent •
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API v3</a> •
+      Support: <code>B3mwfJubaDurM3TPLo2kdg2NVjLNzgwZNtoxjhtAPkcy</code>
+    </p>
+  </footer>
+
+  <!-- API & BYOK Settings Modal -->
+  <div id="settingsModal" class="modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal="settingsModal"></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <button class="modal-close" data-close-modal="settingsModal" type="button" aria-label="Close">✕</button>
+      <h2 id="settingsModalTitle" data-i18n="settingsTitle">API &amp; Optional BYOK Settings</h2>
+      <p class="modal-sub" data-i18n="settingsDesc">
+        Keys are stored strictly in your browser <code>localStorage</code> and never sent anywhere except your selected endpoint. AlphaTrace runs 100% deterministically without any LLM key.
+      </p>
+      <div class="form-stack">
+        <label>
+          <span>CoinGecko Demo API Key (optional, <code>x-cg-demo-api-key</code>)</span>
+          <input id="cgKeyInput" type="password" placeholder="CG-..." autocomplete="off" />
+        </label>
+        <label>
+          <span>Optional BYOK LLM Provider (for narrative polish)</span>
+          <select id="llmProviderSelect">
+            <option value="none">None (100% Deterministic Grounded Synthesis)</option>
+            <option value="gemini">Google Gemini API (BYOK)</option>
+            <option value="openai">OpenAI-Compatible Endpoint (BYOK)</option>
+          </select>
+        </label>
+        <label>
+          <span>BYOK LLM API Key (optional)</span>
+          <input id="llmKeyInput" type="password" placeholder="AIza... or sk-..." autocomplete="off" />
+        </label>
+        <label>
+          <span>OpenAI-Compatible Base URL (if selected)</span>
+          <input id="llmEndpointInput" type="text" placeholder="https://api.openai.com/v1/chat/completions" />
+        </label>
+        <div class="modal-actions">
+          <button id="clearKeysBtn" class="btn btn-ghost btn-sm" type="button">Clear Saved Keys</button>
+          <button id="saveSettingsBtn" class="btn btn-primary" type="button" data-i18n="saveBtn">Save &amp; Re-Run Agent</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Solana Pay Support QR Modal -->
+  <div id="payModal" class="modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal="payModal"></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+      <button class="modal-close" data-close-modal="payModal" type="button" aria-label="Close">✕</button>
+      <h2 id="payModalTitle">Solana Pay — Support AlphaTrace</h2>
+      <p class="modal-sub" data-i18n="payDesc">
+        Scan with Phantom or Solflare to support Solana Digital Studio open-source agents (USDT SPL or native SOL).
+      </p>
+      <div class="pay-controls">
+        <div class="tf-group" role="group" aria-label="Payment Asset">
+          <button type="button" class="asset-btn active" data-pay-asset="USDT">USDT (SPL)</button>
+          <button type="button" class="asset-btn" data-pay-asset="SOL">SOL</button>
+        </div>
+        <label class="amount-label">
+          <span>Amount:</span>
+          <input id="payAmountInput" type="number" min="0.01" step="0.1" value="5" />
+        </label>
+      </div>
+      <div class="pay-box">
+        <div id="payQrFrame" class="qr-box"></div>
+        <div class="pay-meta">
+          <code id="payAddressText">B3mwfJubaDurM3TPLo2kdg2NVjLNzgwZNtoxjhtAPkcy</code>
+          <p id="payUriPreview" class="uri-preview"></p>
+          <div class="pay-btns">
+            <button id="copyAddrBtn" class="btn btn-outline btn-sm" type="button">Copy Address</button>
+            <button id="copyPayUriBtn" class="btn btn-ghost btn-sm" type="button">Copy URI</button>
+            <a id="openSolanaPayLink" href="#" class="btn btn-primary btn-sm">Open Wallet</a>
+          </div>
+          <a href="https://solscan.io/account/B3mwfJubaDurM3TPLo2kdg2NVjLNzgwZNtoxjhtAPkcy" target="_blank" rel="noopener" class="solscan-link">Verify Recipient on Solscan ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./qr.js"></script>
+  <script src="./agent_engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
