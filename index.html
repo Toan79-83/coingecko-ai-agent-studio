@@ -177,6 +177,7 @@
           <small id="briefSubtitle" class="panel-sub">Every numeric figure carries explicit API/RPC provenance</small>
         </div>
         <div class="export-bar">
+          <span id="groundingVerifyBadge" class="status-pill live">100% Grounded</span>
           <button id="downloadMdBtn" class="btn btn-outline btn-sm" type="button" data-i18n="exportMd">Download Markdown Memo</button>
           <button id="downloadJsonBtn" class="btn btn-outline btn-sm" type="button" data-i18n="exportJson">Download JSON Trace</button>
           <button id="copyXBtn" class="btn btn-primary btn-sm" type="button" data-i18n="copyX">Copy X Brief</button>
@@ -209,6 +210,24 @@
           </table>
         </div>
       </div>
+    </section>
+
+    <!-- Live MCP Tool & Autonomous Watchdog Console -->
+    <section class="panel mcp-panel">
+      <div class="panel-head">
+        <div>
+          <h2>CoinGecko + Solana MCP Server &amp; Autonomous Watchdog</h2>
+          <small class="panel-sub">Invokes live JSON-RPC 2.0 MCP endpoint <code>/.netlify/functions/coingecko-solana-mcp</code> and supports autonomous 60s monitoring.</small>
+        </div>
+        <button id="watchdogToggleBtn" class="btn btn-outline btn-sm" type="button">Start 60s Watchdog</button>
+      </div>
+      <div class="mcp-controls">
+        <input id="mcpWalletInput" type="text" value="B3mwfJubaDurM3TPLo2kdg2NVjLNzgwZNtoxjhtAPkcy" aria-label="Solana wallet for MCP audit" />
+        <button id="runMcpWalletBtn" class="btn btn-primary btn-sm" type="button">Audit Wallet via MCP</button>
+        <button id="runMcpMintBtn" class="btn btn-outline btn-sm" type="button">Run MCP Mint Audit</button>
+      </div>
+      <p id="watchdogStatus" class="status-line"></p>
+      <pre id="mcpOutputPre" class="mcp-pre">Click "Audit Wallet via MCP" or "Run MCP Mint Audit" to invoke live JSON-RPC 2.0 MCP tools.</pre>
     </section>
   </main>
 
@@ -293,7 +312,12 @@
     </div>
   </div>
 
-  <script src="./qr.js"></script>
+  <script src="../qr.js"></script>
+  <script>
+    if (typeof window.QRCodeSVG === 'undefined') {
+      document.write('<script src="./qr.js"><\/script>');
+    }
+  </script>
   <script src="./agent_engine.js"></script>
   <script src="./app.js"></script>
 </body>

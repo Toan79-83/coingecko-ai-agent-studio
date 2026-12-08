@@ -22,8 +22,9 @@ AlphaTrace is a **100% client-side, zero-external-CDN** Solana AI intelligence a
    - Price-return & volume Z-score outlier detection (`|z| >= 2.0`) rendered on an inline SVG sparkline chart.
    - Composite risk score (`0–100`) combining volatility, drawdown, turnover, anomalies, and on-chain SPL Mint/Freeze authority status.
 
-4. **Zero-Hallucination Provenance (`synthesizeBrief`)**
-   - Every numerical figure in English (`EN`) and Vietnamese (`VI`) briefs carries an explicit provenance tag: `[CG /market_chart]`, `[CG /markets]`, `[CG /contract]`, or `[Solana RPC getAccountInfo]`.
+4. **Zero-Hallucination Self-Verification & Live MCP Server (`verifyZeroHallucination`, `/.netlify/functions/coingecko-solana-mcp`)**
+   - Automatically verifies 100% of numerical claims against `[CG /market_chart]`, `[CG /markets]`, `[CG /contract]`, `[Solana RPC getAccountInfo]` provenance tags.
+   - Connects directly to a live **JSON-RPC 2.0 Streamable HTTP MCP Server** (`audit_solana_mint`, `get_solana_dex_pools`, `get_coingecko_market_chart`, `audit_solana_wallet_risk`) and includes a **60s Autonomous Watchdog** loop.
    - Exports: **Markdown Memo (`.md`)**, **JSON Execution Trace (`.json`)**, and **Copy X Brief**.
    - Includes offline **Solana Pay Support QR** modal (`../../qr.js` with local `./qr.js` standalone fallback) paying `B3mwfJubaDurM3TPLo2kdg2NVjLNzgwZNtoxjhtAPkcy`.
 

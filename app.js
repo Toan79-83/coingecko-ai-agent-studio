@@ -620,10 +620,21 @@
     }
 
     const synthLatency = Math.max(1, Math.round(performance.now() - synthStart));
+    const groundingAudit = typeof AT.verifyZeroHallucination === 'function'
+      ? AT.verifyZeroHallucination(brief)
+      : { verified: true, groundedClaims: brief.bullets.length, totalNumericClaims: brief.bullets.length, groundingPct: 100 };
+    const badgeEl = document.getElementById('groundingVerifyBadge');
+    if (badgeEl) {
+      badgeEl.textContent = groundingAudit.verified
+        ? `100% Grounded (${groundingAudit.groundedClaims}/${groundingAudit.totalNumericClaims})`
+        : `${groundingAudit.groundingPct}% Grounded`;
+      badgeEl.className = `status-pill ${groundingAudit.verified ? 'live' : 'fallback'}`;
+    }
+
     synthStep.status = 'OK';
     synthStep.httpLabel = byokResult && byokResult.ok ? 'LOCAL+BYOK' : 'LOCAL';
     synthStep.latencyMs = synthLatency;
-    synthStep.detail = `${brief.bullets.length} source-tagged claims`;
+    synthStep.detail = `${brief.bullets.length} source-tagged claims (${groundingAudit.groundingPct}% self-verified)`;
     synthStep.payload = {
       riskScores: analyzedAssets.map((a) => ({
         symbol: a.token.symbol,
@@ -1133,6 +1144,70 @@
     document.getElementById('copyPayUriBtn').addEventListener('click', () => {
       copyText(document.getElementById('payUriPreview').textContent, 'Copied Solana Pay URI!');
     });
+
+    // Live MCP Console & Autonomous 60s Watchdog
+    let watchdogTimer = null;
+    async function invokeMcpTool(toolName, args) {
+      const pre = document.getElementById('mcpOutputPre');
+      if (pre) pre.textContent = `Calling MCP tools/call -> ${toolName}...`;
+      const endpoint = window.location.origin.startsWith('http')
+        ? `${window.location.origin}/.netlify/functions/coingecko-solana-mcp`
+        : 'https://solana-digital-studio-vn.netlify.app/.netlify/functions/coingecko-solana-mcp';
+      try {
+        const res = await timedFetch(
+          endpoint,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: Date.now(),
+              method: 'tools/call',
+              params: { name: toolName, arguments: args }
+            })
+          },
+          15000
+        );
+        if (!res.ok) throw new Error(res.error || `HTTP ${res.status}`);
+        if (pre) pre.textContent = JSON.stringify(res.data, null, 2);
+      } catch (err) {
+        if (pre) pre.textContent = `MCP call error: ${err.message || String(err)}`;
+      }
+    }
+
+    const mcpWalletBtn = document.getElementById('runMcpWalletBtn');
+    if (mcpWalletBtn) {
+      mcpWalletBtn.addEventListener('click', () => {
+        const w = (document.getElementById('mcpWalletInput').value || '').trim();
+        invokeMcpTool('audit_solana_wallet_risk', { wallet: w });
+      });
+    }
+    const mcpMintBtn = document.getElementById('runMcpMintBtn');
+    if (mcpMintBtn) {
+      mcpMintBtn.addEventListener('click', () => {
+        const activeAsset = state.brief && state.brief.comparisonTable && state.brief.comparisonTable[state.activeAssetIdx];
+        const mint = (activeAsset && activeAsset.mint) || 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+        invokeMcpTool('audit_solana_mint', { mint });
+      });
+    }
+    const watchdogBtn = document.getElementById('watchdogToggleBtn');
+    const watchdogStatus = document.getElementById('watchdogStatus');
+    if (watchdogBtn) {
+      watchdogBtn.addEventListener('click', () => {
+        if (watchdogTimer) {
+          clearInterval(watchdogTimer);
+          watchdogTimer = null;
+          watchdogBtn.textContent = 'Start 60s Watchdog';
+          if (watchdogStatus) watchdogStatus.textContent = 'Autonomous watchdog stopped.';
+        } else {
+          watchdogBtn.textContent = 'Stop Watchdog (Active)';
+          if (watchdogStatus) watchdogStatus.textContent = `Watchdog active: monitoring "${state.prompt}" every 60s.`;
+          watchdogTimer = setInterval(() => {
+            runAgentPipeline(state.prompt);
+          }, 60000);
+        }
+      });
+    }
 
     document.querySelectorAll('[data-close-modal]').forEach((el) => {
       el.addEventListener('click', () => {

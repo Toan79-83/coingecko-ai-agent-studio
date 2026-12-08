@@ -191,6 +191,35 @@ test('DEMO_SNAPSHOTS covers core tokens and QRCodeSVG generates valid Solana Pay
   assert.ok(svg.includes('<rect'));
 });
 
+test('verifyZeroHallucination & parseDexPoolsTelemetry self-audit every claim cleanly', () => {
+  const plan = AT.planAgentRun('Why did SOL move over 30D?');
+  const tok = plan.primaryToken;
+  const coinMeta = AT.DEMO_SNAPSHOTS.marketsById[tok.id];
+  const chartRaw = AT.DEMO_SNAPSHOTS.getChart(tok.id, 30);
+  const onchain = AT.DEMO_SNAPSHOTS.getOnchain(tok.mint, tok);
+  const analysis = AT.analyzeSeries(AT.parseMarketChart(chartRaw), coinMeta, onchain);
+  const brief = AT.synthesizeBrief(plan, {
+    assets: [{ token: tok, coinMeta, chartRaw, series: AT.parseMarketChart(chartRaw), analysis, onchain, onchainAssessment: analysis.onchainAssessment, usedFallback: true }],
+    trace: [],
+    fallbackUsed: true
+  }, { lang: 'en' });
+
+  const auditOk = AT.verifyZeroHallucination(brief);
+  assert.strictEqual(auditOk.verified, true);
+  assert.strictEqual(auditOk.groundingPct, 100);
+
+  const tampered = { executiveSummary: 'Price went to $99999 without citation.', bullets: [] };
+  const auditFail = AT.verifyZeroHallucination(tampered);
+  assert.strictEqual(auditFail.verified, false);
+  assert.strictEqual(auditFail.ungrounded.length, 1);
+
+  const pools = AT.parseDexPoolsTelemetry({
+    data: [{ attributes: { name: 'SOL / USDC', reserve_in_usd: '25000000', volume_usd: { h24: '90000000' } }, relationships: { dex: { data: { id: 'orca' } } } }]
+  });
+  assert.strictEqual(pools.poolCount, 1);
+  assert.strictEqual(pools.totalReserveUsd, 25000000);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {

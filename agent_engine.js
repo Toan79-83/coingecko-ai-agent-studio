@@ -1475,6 +1475,46 @@
     };
   }
 
+  function parseDexPoolsTelemetry(raw) {
+    const list = Array.isArray(raw && raw.data) ? raw.data : [];
+    const pools = list.slice(0, 4).map((p) => {
+      const a = (p && p.attributes) || {};
+      const dex = (p && p.relationships && p.relationships.dex && p.relationships.dex.data && p.relationships.dex.data.id) || 'dex';
+      return {
+        name: a.name || 'Solana Pool',
+        dex,
+        reserveUsd: Number(a.reserve_in_usd || 0),
+        volume24hUsd: Number((a.volume_usd && a.volume_usd.h24) || 0)
+      };
+    });
+    const totalReserveUsd = Number(pools.reduce((s, p) => s + p.reserveUsd, 0).toFixed(2));
+    return { poolCount: pools.length, totalReserveUsd, pools };
+  }
+
+  function verifyZeroHallucination(brief) {
+    const TAG_RE = /\[(CG \/market_chart|CG \/markets|CG \/contract|CG Onchain \/pools|Solana RPC getAccountInfo|MCP Tool)\]/;
+    const bullets = Array.isArray(brief && brief.bullets) ? brief.bullets : [];
+    const numericClaims = [];
+    if (brief && brief.executiveSummary && /\d/.test(brief.executiveSummary)) {
+      numericClaims.push({ label: 'Executive Summary', text: brief.executiveSummary });
+    }
+    bullets.forEach((b, idx) => {
+      if (b && b.text && /\d/.test(b.text)) {
+        numericClaims.push({ label: b.category || `Claim #${idx + 1}`, text: b.text });
+      }
+    });
+    const ungrounded = numericClaims.filter((c) => !TAG_RE.test(c.text));
+    const groundedClaims = numericClaims.length - ungrounded.length;
+    const groundingPct = numericClaims.length ? Math.round((groundedClaims / numericClaims.length) * 100) : 100;
+    return {
+      verified: ungrounded.length === 0,
+      totalNumericClaims: numericClaims.length,
+      groundedClaims,
+      groundingPct,
+      ungrounded
+    };
+  }
+
   return {
     SOLANA_PAY_RECIPIENT,
     USDT_SPL_MINT,
@@ -1492,6 +1532,8 @@
     computeSMA,
     analyzeSeries,
     synthesizeBrief,
+    parseDexPoolsTelemetry,
+    verifyZeroHallucination,
     fmtPrice,
     fmtCompactUSD,
     fmtPct
