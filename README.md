@@ -46,3 +46,5 @@ node test_agent.js
 
 - No private keys or wallet secrets are ever stored or requested.
 - Optional CoinGecko Demo keys and BYOK LLM keys live strictly in browser `localStorage`.
+
+- **Live MCP Console v3 (`/.netlify/functions/coingecko-solana-mcp`):** Exposes **5 JSON-RPC 2.0 MCP tools** (`audit_solana_mint` with native Wrapped SOL support, `get_solana_dex_pools`, `get_coingecko_market_chart`, `audit_solana_wallet_risk` with CoinGecko USD portfolio valuation, and `get_jupiter_swap_quote`), plus in-browser Visual MCP Summary Cards, 1-click **Copy MCP Client Config** JSON, and optional `ntfy.sh` push alerts on the 60s Autonomous Watchdog.

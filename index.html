@@ -225,9 +225,15 @@
         <input id="mcpWalletInput" type="text" value="B3mwfJubaDurM3TPLo2kdg2NVjLNzgwZNtoxjhtAPkcy" aria-label="Solana wallet for MCP audit" />
         <button id="runMcpWalletBtn" class="btn btn-primary btn-sm" type="button">Audit Wallet via MCP</button>
         <button id="runMcpMintBtn" class="btn btn-outline btn-sm" type="button">Run MCP Mint Audit</button>
+        <button id="runMcpJupBtn" class="btn btn-outline btn-sm" type="button">Jupiter MCP Quote</button>
+        <button id="copyMcpConfigBtn" class="btn btn-outline btn-sm" type="button">Copy MCP Config</button>
+      </div>
+      <div class="mcp-controls">
+        <input id="watchdogNtfyInput" type="text" placeholder="Optional ntfy.sh topic for anomaly push alerts" aria-label="Optional ntfy topic for autonomous alerts" />
       </div>
       <p id="watchdogStatus" class="status-line"></p>
-      <pre id="mcpOutputPre" class="mcp-pre">Click "Audit Wallet via MCP" or "Run MCP Mint Audit" to invoke live JSON-RPC 2.0 MCP tools.</pre>
+      <div id="mcpSummaryCard" class="mcp-summary-card" hidden></div>
+      <pre id="mcpOutputPre" class="mcp-pre">Click "Audit Wallet via MCP", "Run MCP Mint Audit", or "Jupiter MCP Quote" to invoke live JSON-RPC 2.0 MCP tools.</pre>
     </section>
   </main>
 

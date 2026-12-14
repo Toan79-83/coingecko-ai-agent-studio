@@ -1147,6 +1147,56 @@
 
     // Live MCP Console & Autonomous 60s Watchdog
     let watchdogTimer = null;
+    function renderMcpSummaryCard(toolName, structured) {
+      const card = document.getElementById('mcpSummaryCard');
+      if (!card || !structured || typeof structured !== 'object') {
+        if (card) card.hidden = true;
+        return;
+      }
+      card.hidden = false;
+      if (toolName === 'audit_solana_wallet_risk') {
+        const usdTotal = Number(structured.totalPortfolioUsd || 0).toFixed(2);
+        const solVal = Number(structured.solUsdValue || 0).toFixed(2);
+        const topHolding = Array.isArray(structured.holdings) && structured.holdings[0]
+          ? `${structured.holdings[0].uiAmount} ($${Number(structured.holdings[0].usdValue || 0).toFixed(2)})`
+          : 'None';
+        card.innerHTML =
+          `<div><strong>MCP Wallet Valuation Summary</strong> • <code>${String(structured.wallet || '').slice(0, 8)}...</code></div>` +
+          `<div class="mcp-summary-grid">` +
+          `<div class="mcp-stat-chip"><small>Total Portfolio USD</small><strong>$${usdTotal}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>SOL Balance</small><strong>${structured.solBalance} SOL ($${solVal})</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Active SPL Mints</small><strong>${structured.nonZeroTokenCount || 0}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Top Holding</small><strong>${topHolding}</strong></div>` +
+          `</div>`;
+      } else if (toolName === 'audit_solana_mint') {
+        const sym = (structured.market && structured.market.symbol) || String(structured.mint || '').slice(0, 6);
+        const lpUsd = Math.round((structured.dexPools && structured.dexPools.totalReserveUsd) || 0).toLocaleString('en-US');
+        const flags = Array.isArray(structured.riskFlags) && structured.riskFlags.length ? structured.riskFlags.join('; ') : 'Clean authority check';
+        card.innerHTML =
+          `<div><strong>MCP Token Audit: ${sym}</strong> • Verdict: <strong>${structured.verdict}</strong></div>` +
+          `<div class="mcp-summary-grid">` +
+          `<div class="mcp-stat-chip"><small>Safety Score</small><strong>${structured.score}/100</strong></div>` +
+          `<div class="mcp-stat-chip"><small>DEX Liquidity</small><strong>$${lpUsd}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Native WSOL / Token-2022</small><strong>${structured.onchain?.isNativeWrappedSol ? 'Native WSOL' : (structured.onchain?.isToken2022 ? 'Token-2022' : 'SPL')}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Flags</small><strong>${flags}</strong></div>` +
+          `</div>`;
+      } else if (toolName === 'get_jupiter_swap_quote') {
+        const routes = Array.isArray(structured.dexRouteLabels) && structured.dexRouteLabels.length
+          ? structured.dexRouteLabels.join(' -> ')
+          : 'Direct';
+        card.innerHTML =
+          `<div><strong>MCP Jupiter v1 Swap Route</strong></div>` +
+          `<div class="mcp-summary-grid">` +
+          `<div class="mcp-stat-chip"><small>Routable</small><strong>${structured.routable ? 'YES (Live Quote)' : 'NO'}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Price Impact</small><strong>${structured.priceImpactPct}%</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Route Hops</small><strong>${structured.routeHops || 0}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>DEXs</small><strong>${routes}</strong></div>` +
+          `</div>`;
+      } else {
+        card.hidden = true;
+      }
+    }
+
     async function invokeMcpTool(toolName, args) {
       const pre = document.getElementById('mcpOutputPre');
       if (pre) pre.textContent = `Calling MCP tools/call -> ${toolName}...`;
@@ -1169,8 +1219,11 @@
           15000
         );
         if (!res.ok) throw new Error(res.error || `HTTP ${res.status}`);
+        const structured = res.data && res.data.result && res.data.result.structuredContent;
+        renderMcpSummaryCard(toolName, structured);
         if (pre) pre.textContent = JSON.stringify(res.data, null, 2);
       } catch (err) {
+        renderMcpSummaryCard(null, null);
         if (pre) pre.textContent = `MCP call error: ${err.message || String(err)}`;
       }
     }
@@ -1190,6 +1243,28 @@
         invokeMcpTool('audit_solana_mint', { mint });
       });
     }
+    const mcpJupBtn = document.getElementById('runMcpJupBtn');
+    if (mcpJupBtn) {
+      mcpJupBtn.addEventListener('click', () => {
+        const activeAsset = state.brief && state.brief.comparisonTable && state.brief.comparisonTable[state.activeAssetIdx];
+        const mint = (activeAsset && activeAsset.mint) || 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+        invokeMcpTool('get_jupiter_swap_quote', { outputMint: mint });
+      });
+    }
+    const copyMcpConfigBtn = document.getElementById('copyMcpConfigBtn');
+    if (copyMcpConfigBtn) {
+      copyMcpConfigBtn.addEventListener('click', () => {
+        const cfg = JSON.stringify({
+          mcpServers: {
+            'coingecko-solana-mcp': {
+              transport: 'http',
+              url: 'https://solana-digital-studio-vn.netlify.app/.netlify/functions/coingecko-solana-mcp'
+            }
+          }
+        }, null, 2);
+        copyText(cfg, 'Copied MCP Client Config JSON (Claude/Cursor/Antigravity)!');
+      });
+    }
     const watchdogBtn = document.getElementById('watchdogToggleBtn');
     const watchdogStatus = document.getElementById('watchdogStatus');
     if (watchdogBtn) {
@@ -1202,8 +1277,16 @@
         } else {
           watchdogBtn.textContent = 'Stop Watchdog (Active)';
           if (watchdogStatus) watchdogStatus.textContent = `Watchdog active: monitoring "${state.prompt}" every 60s.`;
-          watchdogTimer = setInterval(() => {
-            runAgentPipeline(state.prompt);
+          watchdogTimer = setInterval(async () => {
+            await runAgentPipeline(state.prompt);
+            const topicRaw = (document.getElementById('watchdogNtfyInput')?.value || '').trim();
+            if (/^[a-zA-Z0-9_-]{3,64}$/.test(topicRaw) && state.brief && state.brief.riskCount > 0) {
+              fetch(`https://ntfy.sh/${encodeURIComponent(topicRaw)}`, {
+                method: 'POST',
+                headers: { Title: 'AlphaTrace Watchdog Alert' },
+                body: `Watchdog scan "${state.prompt}": detected ${state.brief.riskCount} anomaly/risk flags.`
+              }).catch(() => {});
+            }
           }, 60000);
         }
       });
