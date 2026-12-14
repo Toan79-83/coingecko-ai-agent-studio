@@ -218,6 +218,9 @@ test('verifyZeroHallucination & parseDexPoolsTelemetry self-audit every claim cl
   });
   assert.strictEqual(pools.poolCount, 1);
   assert.strictEqual(pools.totalReserveUsd, 25000000);
+
+  const radarSvg = AT.renderAgentRadarSVG({ analysis, onchain });
+  assert.ok(radarSvg.includes('<svg') && radarSvg.includes('Safety') && radarSvg.includes('Liquidity'));
 });
 
 let passed = 0;

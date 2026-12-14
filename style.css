@@ -1003,3 +1003,17 @@ code {
   color: #f8fafc;
   font-size: 13px;
 }
+
+.radar-wrap {
+  margin: 12px 0;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 241, 149, 0.22);
+  background: rgba(7, 11, 20, 0.55);
+  display: flex;
+  justify-content: center;
+}
+.radar-wrap svg {
+  max-width: 100%;
+  height: auto;
+}

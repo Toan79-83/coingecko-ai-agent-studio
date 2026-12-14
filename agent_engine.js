@@ -1515,6 +1515,60 @@
     };
   }
 
+  /**
+   * Render 5-Axis Risk & Quality Pentagon Radar SVG for the analyzed Solana asset.
+   */
+  function renderAgentRadarSVG(asset) {
+    const an = (asset && asset.analysis) || {};
+    const chain = (asset && asset.onchain) || {};
+    const safety = Math.max(10, Math.min(100, Number(an.riskScore || 70)));
+    const auth = chain.mintAuthority || chain.freezeAuthority ? 35 : 95;
+    const liq = Math.max(15, Math.min(100, Math.round(Number(an.liquidityRatioPct || 4) * 8 + 30)));
+    const trend = an.smaPosition === 'ABOVE_SMA7' ? 86 : 45;
+    const volCtrl = Math.max(15, Math.min(100, Math.round(115 - Number(an.annualizedVolatilityPct || 65))));
+
+    const axes = [
+      { label: 'Safety', val: safety },
+      { label: 'Authority', val: auth },
+      { label: 'Liquidity', val: liq },
+      { label: 'Trend', val: trend },
+      { label: 'Vol Ctrl', val: volCtrl }
+    ];
+    const cx = 140;
+    const cy = 112;
+    const maxR = 72;
+    const angleFor = (idx) => -Math.PI / 2 + (idx * 2 * Math.PI) / axes.length;
+    const pt = (idx, pct) => {
+      const a = angleFor(idx);
+      const r = (Math.max(10, pct) / 100) * maxR;
+      return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
+    };
+
+    const ring50 = axes.map((_, i) => pt(i, 50)).join(' ');
+    const ring100 = axes.map((_, i) => pt(i, 100)).join(' ');
+    const poly = axes.map((ax, i) => pt(i, ax.val)).join(' ');
+    const spokes = axes.map((ax, i) => {
+      const a = angleFor(i);
+      const ex = cx + Math.cos(a) * maxR;
+      const ey = cy + Math.sin(a) * maxR;
+      const lx = cx + Math.cos(a) * (maxR + 20);
+      const ly = cy + Math.sin(a) * (maxR + 16);
+      return (
+        `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="rgba(148,163,184,0.22)"/>` +
+        `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="10" font-weight="700">${ax.label} (${ax.val})</text>`
+      );
+    }).join('');
+
+    return (
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 220" width="280" height="220" aria-label="5-Axis Risk Radar">` +
+      `<polygon points="${ring100}" fill="none" stroke="rgba(148,163,184,0.25)"/>` +
+      `<polygon points="${ring50}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3 3"/>` +
+      spokes +
+      `<polygon points="${poly}" fill="rgba(20,241,149,0.24)" stroke="#14f195" stroke-width="2"/>` +
+      `</svg>`
+    );
+  }
+
   return {
     SOLANA_PAY_RECIPIENT,
     USDT_SPL_MINT,
@@ -1534,6 +1588,7 @@
     synthesizeBrief,
     parseDexPoolsTelemetry,
     verifyZeroHallucination,
+    renderAgentRadarSVG,
     fmtPrice,
     fmtCompactUSD,
     fmtPct

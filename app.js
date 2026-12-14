@@ -918,6 +918,10 @@
         })
         .join('');
     }
+    const radarWrap = document.getElementById('agentRadarWrap');
+    if (radarWrap && typeof AT.renderAgentRadarSVG === 'function') {
+      radarWrap.innerHTML = AT.renderAgentRadarSVG(asset);
+    }
   }
 
   function renderBriefAndMatrix() {
@@ -1216,6 +1220,17 @@
           `<div class="mcp-stat-chip"><small>Top Signal Asset</small><strong>${top}</strong></div>` +
           `<div class="mcp-stat-chip"><small>Signals</small><strong>${(structured.anomalies?.[0]?.signals || []).join(', ') || 'NORMAL'}</strong></div>` +
           `</div>`;
+      } else if (toolName === 'get_solana_risk_parity_portfolio') {
+        const wStr = Array.isArray(structured.allocations)
+          ? structured.allocations.slice(0, 4).map((a) => `${a.symbol} ${a.weightPct}%`).join(' • ')
+          : 'N/A';
+        card.innerHTML =
+          `<div><strong>MCP Quant Risk-Parity Optimizer</strong> • ${structured.days || 30}D Window</div>` +
+          `<div class="mcp-summary-grid">` +
+          `<div class="mcp-stat-chip"><small>Assets Optimized</small><strong>${structured.assetCount || 0}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Expected Ann. Vol</small><strong>${structured.expectedPortfolioVolPct || 0}%</strong></div>` +
+          `<div class="mcp-stat-chip" style="grid-column:span 2"><small>Inverse-Vol Weights</small><strong>${wStr}</strong></div>` +
+          `</div>`;
       } else {
         card.hidden = true;
       }
@@ -1281,6 +1296,12 @@
     if (mcpScanBtn) {
       mcpScanBtn.addEventListener('click', () => {
         invokeMcpTool('scan_solana_ecosystem_anomalies', { limit: 15 });
+      });
+    }
+    const mcpRpBtn = document.getElementById('runMcpRiskParityBtn');
+    if (mcpRpBtn) {
+      mcpRpBtn.addEventListener('click', () => {
+        invokeMcpTool('get_solana_risk_parity_portfolio', { days: 30 });
       });
     }
     const copyMcpConfigBtn = document.getElementById('copyMcpConfigBtn');
