@@ -662,6 +662,18 @@
 
     state.running = false;
     if (runBtn) runBtn.disabled = false;
+
+    // Autonomous Live MCP Bridge: auto-dispatch real server-side MCP check for this mission
+    if (typeof window.__runAutonomousMcpForMission === 'function') {
+      const primaryAsset = analyzedAssets[0] && analyzedAssets[0].token;
+      const autoTool = (plan.mission === 'SECTOR_BRIEF' || !primaryAsset || !primaryAsset.mint)
+        ? 'scan_solana_ecosystem_anomalies'
+        : 'audit_solana_mint';
+      const autoArgs = autoTool === 'scan_solana_ecosystem_anomalies'
+        ? { limit: 15 }
+        : { mint: primaryAsset.mint };
+      window.__runAutonomousMcpForMission(autoTool, autoArgs);
+    }
   }
 
   function renderAll() {
@@ -1192,10 +1204,24 @@
           `<div class="mcp-stat-chip"><small>Route Hops</small><strong>${structured.routeHops || 0}</strong></div>` +
           `<div class="mcp-stat-chip"><small>DEXs</small><strong>${routes}</strong></div>` +
           `</div>`;
+      } else if (toolName === 'scan_solana_ecosystem_anomalies') {
+        const top = Array.isArray(structured.anomalies) && structured.anomalies[0]
+          ? `${structured.anomalies[0].symbol} (${structured.anomalies[0].change24hPct >= 0 ? '+' : ''}${structured.anomalies[0].change24hPct}%, z=${structured.anomalies[0].zScore24h})`
+          : 'None';
+        card.innerHTML =
+          `<div><strong>MCP Ecosystem Anomaly Radar</strong> • ${structured.sampledCount || 0} Solana Tokens</div>` +
+          `<div class="mcp-summary-grid">` +
+          `<div class="mcp-stat-chip"><small>Avg 24h Move</small><strong>${structured.avg24hPct >= 0 ? '+' : ''}${structured.avg24hPct}%</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Flagged Outliers</small><strong>${structured.flaggedCount || 0}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Top Signal Asset</small><strong>${top}</strong></div>` +
+          `<div class="mcp-stat-chip"><small>Signals</small><strong>${(structured.anomalies?.[0]?.signals || []).join(', ') || 'NORMAL'}</strong></div>` +
+          `</div>`;
       } else {
         card.hidden = true;
       }
     }
+
+    window.__runAutonomousMcpForMission = invokeMcpTool;
 
     async function invokeMcpTool(toolName, args) {
       const pre = document.getElementById('mcpOutputPre');
@@ -1249,6 +1275,12 @@
         const activeAsset = state.brief && state.brief.comparisonTable && state.brief.comparisonTable[state.activeAssetIdx];
         const mint = (activeAsset && activeAsset.mint) || 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
         invokeMcpTool('get_jupiter_swap_quote', { outputMint: mint });
+      });
+    }
+    const mcpScanBtn = document.getElementById('runMcpScanBtn');
+    if (mcpScanBtn) {
+      mcpScanBtn.addEventListener('click', () => {
+        invokeMcpTool('scan_solana_ecosystem_anomalies', { limit: 15 });
       });
     }
     const copyMcpConfigBtn = document.getElementById('copyMcpConfigBtn');
